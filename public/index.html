@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Grocery Budget — Lebanon</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#16181d;--mute:#6a7280;--line:#e5e8ee;--accent:#0f766e;--accent-2:#14b8a6;
+  --warn:#b45309;--warn-bg:#fef3c7;--bad:#b91c1c;--good:#047857;--good-bg:#d1fae5;--chip:#eef2f6;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1216;--card:#171b21;--ink:#eceff4;--mute:#94a0b2;--line:#262c36;--accent:#2dd4bf;--accent-2:#14b8a6;--warn:#fbbf24;--warn-bg:#3a2d0a;--bad:#f87171;--good:#34d399;--good-bg:#0c2f26;--chip:#222833;--shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1240px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:inline-block}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--mute);font:inherit;font-weight:600;padding:8px 12px;border-radius:8px;cursor:pointer}
+nav button:hover{background:var(--chip)}
+nav button.on{background:var(--chip);color:var(--accent)}
+.spacer{flex:1}
+.cur{display:flex;align-items:center;gap:6px;color:var(--mute)}
+main{max-width:1240px;margin:0 auto;padding:18px}
+h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 16px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.kpi .l{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.kpi .n{color:var(--mute);font-size:12px;margin-top:2px}
+.bargraph{height:10px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:10px}
+.bargraph>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:99px}
+.bargraph>div.over{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:12px;font-weight:600}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-2);outline-offset:-1px}
+input[type=number]{width:96px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+button.btn{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.btn.ghost{background:var(--chip);color:var(--ink)}
+button.btn.sm{padding:5px 9px;font-size:12px}
+button.btn:hover{filter:brightness(1.07)}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--card)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.scroll table{min-width:760px}
+.chip{display:inline-block;background:var(--chip);border-radius:99px;padding:2px 9px;font-size:12px;color:var(--mute);font-weight:600}
+.chip.best{background:var(--good-bg);color:var(--good)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.auto{background:var(--good-bg);color:var(--good)}
+.mute{color:var(--mute)}
+.small{font-size:12px}
+.pick{font-weight:600}
+.pick small{display:block;color:var(--mute);font-weight:400}
+.best-cell{background:linear-gradient(0deg,rgba(20,184,166,.10),rgba(20,184,166,.10))}
+.tag{font-size:11px;font-weight:700;color:var(--accent);margin-left:4px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+a{color:var(--accent)}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+.storecard h3{margin:0 0 4px;font-size:15px}
+.checks{display:flex;gap:14px;flex-wrap:wrap}
+.checks label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.checks input{width:auto}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px;padding:0 4px}
+.x:hover{color:var(--bad)}
+.hide{display:none!important}
+@media (max-width:700px){main{padding:12px}.bar{gap:8px}}
+.acbox{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);overflow:auto}
+.acbox .it{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.acbox .it:last-of-type{border-bottom:0}
+.acbox .it.on,.acbox .it:hover{background:var(--chip)}
+.acbox mark{background:none;color:var(--accent);font-weight:700}
+.acbox .ft{padding:7px 12px;color:var(--mute);font-size:12px}
+.acbox .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-weight:600;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:opacity .25s;opacity:0;pointer-events:none}
+.recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.rc h4{margin:0 0 2px;font-size:14px}
+.rc .meta{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.rc ul{margin:6px 0;padding-left:18px;color:var(--mute);font-size:12px}
+.daybar{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:4px}
+.daybar>div{height:100%;background:var(--accent-2)}
+.daybar>div.over{background:#ef4444}
+td.cell{min-width:150px}
+td.cell select{max-width:180px;font-size:12px;padding:4px 6px}
+td.cell input{width:62px;font-size:12px;padding:4px 6px}
+.done td{opacity:.45;text-decoration:line-through}
+nav button{padding:8px 9px!important}
+@media print{header,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><i></i>Family Grocery Budget</div>
+  <nav id="nav"></nav>
+  <div class="spacer"></div>
+  <div class="cur"><span id="upd" class="small"></span><span>Show in</span>
+    <select id="curSel"><option value="USD">USD</option><option value="LBP">LBP</option></select>
+  </div>
+</div></header>
+<main id="app"></main>
+
+<script>
+fetch('data/makhazen.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{
+  window.__DATA=d;const s=document.createElement('script');s.src='app.js?v='+encodeURIComponent(d.updatedAt);
+  s.onerror=()=>{document.getElementById('app').innerHTML='<div class="note">Could not load the app script.</div>'};document.body.appendChild(s);
+}).catch(e=>{document.getElementById('app').innerHTML='<div class="note">Could not load prices ('+e.message+'). If you opened this file directly, serve the folder over http instead.</div>'});
+</script>
+
+</body>
+</html>
