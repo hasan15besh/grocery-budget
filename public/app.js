@@ -463,29 +463,55 @@ function calcMN(){
 }
 function MN(){return _mn||(_mn=calcMN())}
 
+/* Realistic daily ceilings per person (g, ml, or pieces for eggs), loosely from common dietary guidance.
+   They scale with the calorie target, so a bigger eater gets more room. The planner treats them as limits to stay under. */
+const CAP={rice:150,pasta:110,flour:100,bulgur:100,oats:60,sugar:25,oil:25,olive:25,tomatopaste:30,lentils:100,chickpeas:100,foul:250,tuna:70,eggs:2,milk:400,laban:250,labneh:80,cheese:60,butter:20,
+ chicken:200,breast:200,mince:120,fish:150,potato:250,onion:100,garlic:8,carrot:120,cucumber:120,banana:150,apple:200,lemon:30,tomato:180,zucchini:200,eggplant:200,cabbage:150,pita:120};
+const VEGG=['tomato','cucumber','zucchini','eggplant','cabbage','carrot','onion','garlic'];
+const FISHG=['fish','tuna'],MEATG=['chicken','breast','mince'],FRUITG=['apple','banana','lemon'];
 function autoFill(){
   const m=S.meal,T=target().t,warn=[];
+  const capScale=Math.max(.75,Math.min(1.5,T/2000));
   const stats=RECIPES.filter(recipeOk).map(r=>({r,s:recNut(r),c:recCost(r)})).filter(x=>x.c!=null);
-  const pools={};
+  const by={};
   ['b','l','d','s'].forEach(t=>{
     const L=stats.filter(x=>x.r.t===t);
     const byCost=[...L].sort((a,b)=>a.c/a.s.k-b.c/b.s.k),byProt=[...L].sort((a,b)=>b.s.p/b.s.k-a.s.p/a.s.k);
-    L.forEach(x=>x.sc=byCost.indexOf(x)+byProt.indexOf(x));
-    pools[t]=[...L].sort((a,b)=>a.sc-b.sc).slice(0,m.variety).map(x=>x.r);
+    L.forEach(x=>x.sc=(byCost.indexOf(x)+byProt.indexOf(x))/Math.max(1,L.length));   // 0 (best) .. 2 (worst)
+    by[t]=L;
   });
-  const missing=['b','l','d','s'].filter(t=>!pools[t].length);
+  const missing=['b','l','d','s'].filter(t=>!by[t].length);
   if(missing.length){return{ok:false,msg:'No '+dietOf().n+' recipes with Makhazen prices for: '+missing.map(t=>TYPE_NAME[t]).join(', ')+'. Check your store selection.'}}
-  const kc=r=>r?recNut(r).k:0;
-  m.week=DAYS.map((_,d)=>{
-    const pk=(t,o)=>{const p=pools[t];return p[(d+o)%p.length]};
-    const b=pk('b',0),l=pk('l',0),dn=pk('d',1),s1=pk('s',0);
-    let s2=null,main=kc(b)+kc(l)+kc(dn),snk=kc(s1);
-    if((T-snk)/main>1.35){s2=pk('s',1);snk+=kc(s2)}
-    let f=(T-snk)/main;f=Math.max(.5,Math.min(1.8,f));f=Math.round(f*20)/20;
-    if(Math.abs(f*main+snk-T)/T>.06)warn.push(DAYS[d]);
-    const cell=(r,x)=>r?{r:r.id,x}:null;
-    return{b:cell(b,f),l:cell(l,f),d:cell(dn,f),s:cell(s1,1),s2:cell(s2,1)};
-  });
+  const vw=m.variety>=4?1.5:m.variety===3?.9:.45;           // how hard repeats are discouraged
+  const uses=new Map();
+  const grp=(u,ids)=>ids.reduce((a,id)=>a+(u[id]||0),0);
+  const dayUse=(sel,f)=>{const u={};const add=(x,k)=>x&&x.r.i.forEach(([id,a])=>{u[id]=(u[id]||0)+a*k});add(sel.b,f);add(sel.l,f);add(sel.d,f);add(sel.s,1);add(sel.s2,1);return u};
+  const overOf=u=>{let o=0;for(const id in u){const c=CAP[id];if(c)o+=Math.max(0,u[id]/(c*capScale)-1)}
+    o+=Math.max(0,grp(u,VEGG)/(500*capScale)-1)+Math.max(0,grp(u,FISHG)/(150*capScale)-1)+Math.max(0,grp(u,MEATG)/(260*capScale)-1)+Math.max(0,grp(u,FRUITG)/(320*capScale)-1);return o};
+  const fOf=sel=>{const kc=x=>x?x.s.k:0,main=kc(sel.b)+kc(sel.l)+kc(sel.d),snk=kc(sel.s)+kc(sel.s2);
+    let f=(T-snk)/main;f=Math.max(.5,Math.min(1.8,f));return{f:Math.round(f*20)/20,main,snk}};
+  const J=sel=>{const {f,main,snk}=fOf(sel);const o=overOf(dayUse(sel,f));
+    const rep=['b','l','d','s','s2'].reduce((a,k)=>a+(sel[k]?(sel[k].sc+vw*(uses.get(sel[k].r.id)||0)):0),0);
+    return o*9+rep+Math.abs(f*main+snk-T)/T*6};
+  const pickBest=(t,sel,k)=>{let best=null,bj=1e9;for(const x of by[t]){const j=J(Object.assign({},sel,{[k]:x}));if(j<bj){bj=j;best=x}}return best};
+  const plan=[];
+  for(let d=0;d<7;d++){
+    const sel={};
+    // greedy seed, then two passes of single-slot improvements so caps and repeats are balanced across the whole day
+    sel.b=by.b[0];sel.l=by.l[0];sel.d=by.d[0];sel.s=by.s[0];
+    for(let pass=0;pass<3;pass++){
+      for(const [k,t] of [['b','b'],['l','l'],['d','d'],['s','s']])sel[k]=pickBest(t,sel,k);
+      const {f,main,snk}=fOf(sel);
+      if((T-snk)/main>1.35&&!sel.s2)sel.s2=pickBest('s',sel,'s2');
+    }
+    const {f,main,snk}=fOf(sel);
+    const o=overOf(dayUse(sel,f));
+    if(Math.abs(f*main+snk-T)/T>.06||o>.15)warn.push(DAYS[d]);
+    ['b','l','d','s','s2'].forEach(k=>{if(sel[k])uses.set(sel[k].r.id,(uses.get(sel[k].r.id)||0)+1)});
+    const cell=(x,q)=>x?{r:x.r.id,x:q}:null;
+    plan.push({b:cell(sel.b,f),l:cell(sel.l,f),d:cell(sel.d,f),s:cell(sel.s,1),s2:cell(sel.s2,1)});
+  }
+  m.week=plan;
   return{ok:true,warn};
 }
 
@@ -617,7 +643,7 @@ function vMeals(){
     <label>People eating this plan<input type="number" data-fam="1" min="1" max="12" value="${S.family}"></label>
     ${dietBox()}
     <label>Days to cover<input type="number" data-mf="days" min="1" max="60" value="${m.days}"></label>
-    <label>Variety<select data-mf="variety">${[[2,'2 recipes per meal (simplest)'],[3,'3 recipes per meal'],[4,'4 recipes per meal']].map(a=>`<option value="${a[0]}" ${m.variety===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
+    <label>Variety<select data-mf="variety">${[[2,'Rotation: simple (repeats allowed)'],[3,'Rotation: balanced'],[4,'Rotation: very varied']].map(a=>`<option value="${a[0]}" ${m.variety===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
   </div>${dietNote()}</div>`;
   h+=`<div class="grid g4" style="margin-bottom:14px">
    <div class="card kpi"><div class="l">Maintenance</div><div class="v">${Math.round(T.tdee).toLocaleString()}</div><div class="n">kcal/day (BMR ${Math.round(T.bmr).toLocaleString()})</div></div>
@@ -628,7 +654,7 @@ function vMeals(){
   if(heavy)h+=`<div class="note">That deficit is aggressive (over about 1 kg a week or 1,000 kcal a day). A smaller deficit is easier to keep up and safer.</div>`;
   h+=`<div class="row noprint" style="margin-bottom:12px"><button class="btn" id="afill">Auto-fill the week for my deficit</button><button class="btn ghost" id="aclear">Clear week</button>
    <span class="mute small">Auto-fill picks the cheapest high-protein recipes at today's prices and scales portions so each day lands on your target.</span></div>`;
-  if(window._mealWarn&&window._mealWarn.length)h+=`<div class="note">${window._mealWarn.join(', ')}: portions would have gone outside a sensible range, so those days land a bit off target. Add a snack or change the recipes.</div>`;
+  if(window._mealWarn&&window._mealWarn.length)h+=`<div class="note">${window._mealWarn.join(', ')}: with this diet there are too few recipes to stay under the daily limits for one ingredient (such as eggs or tomatoes) and still reach your calories, so those days lean on it more than ideal. Add a few recipes of your own to widen the choice.</div>`;
   h+=`<div class="scroll"><table><thead><tr><th>Day</th>${SLOTS.map(([s,n])=>`<th>${n}</th>`).join('')}<th class="num">Day total</th></tr></thead><tbody>
    <tr><td class="mute small">Set every day</td>${SLOTS.map(([s])=>`<td class="cell"><select data-all="${s}"><option value="">Choose…</option>${optsFor(s)}</select></td>`).join('')}<td></td></tr>`;
   m.week.forEach((d,i)=>{
