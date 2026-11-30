@@ -186,7 +186,7 @@ function allStaples(){
   return base.concat(custom);
 }
 const CLASS={kg:'g',L:'ml',pcs:'pc'};
-function scaledNeed(st){return st.need*S.family/4+(MN()[st.id]||0)}
+function scaledNeed(st){return Math.max(st.need*S.family/4,MN()[st.id]||0)} // the meal plan replaces the generic base amount when it needs more, instead of stacking on top
 function matches(st,it){
   if(it.manual){ if(it.staple===st.id) return true; if(it.staple) return false; }
   const t=it.title.toLowerCase();
@@ -308,7 +308,7 @@ function vPlan(){
     h+=`<tr><td colspan="${C.stores.length+4}" style="background:var(--chip);font-weight:700">${g}</td></tr>`;
     rs.forEach(r=>{
       h+=`<tr><td><b>${esc(r.st.n)}</b></td>
-      <td class="num"><b style="font-size:15px">${qtyTxt(r.st,r.need)}</b> <span class="mute small">total</span><div class="mute small" style="margin-top:3px">base <input type="number" step="any" min="0" data-need="${r.st.id}" value="${+(r.st.need*S.family/4).toFixed(2)}" style="width:64px"> ${r.st.u}${r.meal>0?' + meal plan '+qtyTxt(r.st,r.meal):''}</div></td>`;
+      <td class="num"><b style="font-size:15px">${qtyTxt(r.st,r.need)}</b> <span class="mute small">total</span><div class="mute small" style="margin-top:3px">base <input type="number" step="any" min="0" data-need="${r.st.id}" value="${+(r.st.need*S.family/4).toFixed(2)}" style="width:64px"> ${r.st.u}${r.meal>0?' · meal plan '+qtyTxt(r.st,r.meal)+' (larger one is used)':''}</div></td>`;
       C.stores.forEach(s=>{
         const p=r.per[s.id],isBest=r.best&&r.best.store===s.id&&r.best.p===p&&p;
         if(!p){h+=`<td class="mute">no match</td>`;return}
