@@ -397,7 +397,7 @@ function target(){
   return{bmr,tdee,t,floor,raised:raw<floor,loss:Math.max(0,(tdee-t)*7/7700)};
 }
 function calcMN(){
-  const m=S.meal,out={},k=m.days/7;
+  const m=S.meal,out={},k=m.days/7*Math.max(1,S.family||1); // one weekly plan, cooked for everyone at the table
   m.week.forEach(day=>SLOTS.forEach(([s])=>{
     const c=day[s];if(!c||!RBY[c.r])return;
     RBY[c.r].i.forEach(([id,a])=>{const amt=a*c.x*k;out[id]=(out[id]||0)+(STBY[id].u==='pcs'?amt:amt/1000)});
@@ -548,7 +548,7 @@ function vMeals(){
   const avgK=planned.length?planned.reduce((a,t)=>a+t[0],0)/planned.length:0;
   const optsFor=(s,sel)=>RECIPES.filter(r=>r.t===SLOT_TYPE[s]).map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(r.n)} · ${Math.round(recNut(r).k)}</option>`).join('');
   const heavy=p.deficit>1000||T.loss>p.w*0.01;
-  let h=`<h2>Meal plan</h2><p class="sub">Build one week; it repeats for the number of days you set. Everything you add flows into your Monthly plan and Shopping list automatically. No need for a different recipe every day.</p>`;
+  let h=`<h2>Meal plan</h2><p class="sub">Build one week; it repeats for the number of days you set. The plan is one person's plate at your calorie target, and quantities are multiplied by the number of people set below, so change it to 1 and every need shrinks to one person. Everything you add flows into your Monthly plan and Shopping list automatically. No need for a different recipe every day.</p>`;
   if(!p.set)h+=`<div class="note">These are placeholder numbers (26 years, 175 cm, 85 kg). Enter your real height and weight so the calorie target is right.</div>`;
   h+=`<div class="card" style="margin-bottom:14px"><div class="row">
     <label>Sex<select data-pf="sex"><option value="m" ${p.sex==='m'?'selected':''}>Male</option><option value="f" ${p.sex==='f'?'selected':''}>Female</option></select></label>
@@ -557,6 +557,7 @@ function vMeals(){
     <label>Weight (kg)<input type="number" data-pf="w" min="35" max="250" step="0.1" value="${p.w}"></label>
     <label>Activity<select data-pf="act">${[[1.2,'Sedentary'],[1.375,'Light (on your feet some)'],[1.55,'Moderate'],[1.725,'Very active']].map(a=>`<option value="${a[0]}" ${p.act===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
     <label>Daily deficit (kcal)<input type="number" data-pf="deficit" min="100" max="1200" step="50" value="${p.deficit}"></label>
+    <label>People eating this plan<input type="number" data-fam="1" min="1" max="12" value="${S.family}"></label>
     <label>Days to cover<input type="number" data-mf="days" min="1" max="60" value="${m.days}"></label>
     <label>Variety<select data-mf="variety">${[[2,'2 recipes per meal (simplest)'],[3,'3 recipes per meal'],[4,'4 recipes per meal']].map(a=>`<option value="${a[0]}" ${m.variety===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
   </div></div>`;
@@ -582,7 +583,7 @@ function vMeals(){
   const mn=MN(),ids=Object.keys(mn).filter(id=>mn[id]>0);
   let tot=0;
   const gr=ids.map(id=>{const st=STBY[id],u=cheapUnit(id),c=u==null?null:mn[id]*u;if(c)tot+=c;return{st,id,amt:mn[id],c}}).sort((a,b)=>a.st.g.localeCompare(b.st.g)||a.st.n.localeCompare(b.st.n));
-  h+=`<h2 style="margin-top:22px">What this plan adds to your groceries</h2><p class="sub">For ${m.days} days. Costs here use the cheapest unit price; your Monthly plan rounds up to whole packs.</p>`;
+  h+=`<h2 style="margin-top:22px">What this plan adds to your groceries</h2><p class="sub">For ${S.family} ${S.family===1?'person':'people'} over ${m.days} days (the week above is one person's plate, multiplied by the number of people). Costs here use the cheapest unit price; your Monthly plan rounds up to whole packs.</p>`;
   h+=gr.length?`<div class="scroll" style="max-height:44vh"><table><thead><tr><th>Item</th><th class="num">Needed</th><th class="num">Est. cost</th><th></th></tr></thead><tbody>${gr.map(x=>`<tr><td><b>${esc(x.st.n)}</b></td><td class="num">${qtyTxt(x.st,x.amt)}</td><td class="num">${x.c==null?'—':money(x.c)}</td><td>${inBase(x.id)?'<span class="chip">already in your list</span>':'<span class="chip best">new in your list</span>'}</td></tr>`).join('')}<tr><td><b>Total (approx.)</b></td><td></td><td class="num"><b>${money(tot)}</b></td><td></td></tr></tbody></table></div>
    <div style="margin-top:10px"><button class="btn ghost" data-go="plan">See it in the Monthly plan</button> <button class="btn ghost" data-go="list">Open shopping list</button></div>`:`<div class="empty card">Nothing planned yet. Press Auto-fill, or pick recipes in the grid or the library below.</div>`;
   h+=`<h2 style="margin-top:22px">Recommended recipes</h2><p class="sub">Calories and protein are per serving. Adding a recipe puts it in the week and pulls its ingredients into your groceries.</p>
@@ -627,6 +628,7 @@ function vMeals(){
   document.getElementById('rfc').onchange=e=>{fr.cov=e.target.checked;drawLib()};
 
   document.querySelectorAll('[data-pf]').forEach(i=>i.onchange=()=>{const k=i.dataset.pf;m.p[k]=k==='sex'?i.value:(+i.value||m.p[k]);m.p.set=true;save();render()});
+  document.querySelectorAll('[data-fam]').forEach(i=>i.onchange=()=>{S.family=Math.max(1,Math.min(12,Math.round(+i.value)||S.family));save();render()});
   document.querySelectorAll('[data-mf]').forEach(i=>i.onchange=()=>{const k=i.dataset.mf;m[k]=Math.max(1,+i.value||m[k]);save();render()});
   document.querySelectorAll('[data-cell]').forEach(sl=>sl.onchange=()=>{const [d,s]=sl.dataset.cell.split('|'),old=m.week[d][s];m.week[d][s]=sl.value?{r:sl.value,x:old?old.x:1}:null;save();render()});
   document.querySelectorAll('[data-x]').forEach(i=>i.onchange=()=>{const [d,s]=i.dataset.x.split('|');if(m.week[d][s]){m.week[d][s].x=Math.max(.25,Math.min(3,+i.value||1));save();render()}});
