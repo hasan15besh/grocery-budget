@@ -107,13 +107,53 @@ const RECIPES=[
  {id:'s5',t:'s',n:'Two boiled eggs',i:[['eggs',2]]},
  {id:'s6',t:'s',n:'Carrots with labneh',i:[['carrot',150],['labneh',50]]},
  {id:'s7',t:'s',n:'Glass of milk',i:[['milk',250]]},
- {id:'s8',t:'s',n:'Apple with white cheese',i:[['apple',150],['cheese',30]]}
+ {id:'s8',t:'s',n:'Apple with white cheese',i:[['apple',150],['cheese',30]]},
+ {id:'s9',t:'s',n:'Carrot & cucumber with lemon',i:[['carrot',100],['cucumber',100],['lemon',10]]},
+ {id:'s10',t:'s',n:'Cheese & cucumber',i:[['cheese',40],['cucumber',100]]},
+ {id:'s11',t:'s',n:'Labneh with olive oil',i:[['labneh',80],['olive',8]]},
+ {id:'b7',t:'b',n:'Oats with banana & apple (no milk)',i:[['oats',50],['banana',100],['apple',80]]},
+ {id:'b8',t:'b',n:'Chickpea & tomato breakfast with pita',i:[['chickpeas',50],['tomato',100],['pita',60],['olive',8]]},
+ {id:'b10',t:'b',n:'Cheese & egg omelette in butter',i:[['eggs',3],['cheese',40],['butter',10],['tomato',60]]},
+ {id:'b11',t:'b',n:'Fried eggs with cucumber & cheese',i:[['eggs',2],['butter',8],['cucumber',100],['cheese',30]]},
+ {id:'b12',t:'b',n:'Rice with banana & white cheese',i:[['rice',60],['banana',100],['cheese',30]]},
+ {id:'b13',t:'b',n:'Pan-fried potatoes in olive oil',i:[['potato',250],['olive',10]]},
+ {id:'l8',t:'l',n:'Mujaddara: lentils, rice & onion',i:[['lentils',70],['rice',50],['onion',80],['oil',10]]},
+ {id:'l9',t:'l',n:'Chickpea & potato stew',i:[['chickpeas',70],['potato',150],['tomato',100],['onion',50],['oil',8]]},
+ {id:'l10',t:'l',n:'Bulgur, lentils & cabbage salad',i:[['bulgur',50],['lentils',40],['cabbage',150],['lemon',15],['olive',8]]},
+ {id:'l11',t:'l',n:'Chicken breast & zucchini in olive oil',i:[['breast',180],['zucchini',200],['olive',15],['garlic',5]]},
+ {id:'l12',t:'l',n:'Beef kofta with cucumber & tomato salad',i:[['mince',150],['cucumber',150],['tomato',100],['olive',12],['onion',30]]},
+ {id:'l13',t:'l',n:'Beef & potato stew with carrots',i:[['mince',120],['potato',250],['carrot',100],['olive',10]]},
+ {id:'l14',t:'l',n:'Rice with beef kofta',i:[['mince',120],['rice',80],['olive',8]]},
+ {id:'d8',t:'d',n:'Rice-stuffed-style zucchini (vegan)',i:[['zucchini',250],['rice',50],['tomatopaste',20],['onion',40],['oil',8]]},
+ {id:'d9',t:'d',n:'Chickpea & eggplant stew with rice',i:[['chickpeas',60],['eggplant',200],['tomato',120],['onion',40],['oil',8],['rice',40]]},
+ {id:'d10',t:'d',n:'Lentil soup with pita',i:[['lentils',80],['carrot',60],['onion',50],['oil',8],['pita',60],['lemon',15]]},
+ {id:'d11',t:'d',n:'Baked fish with butter & zucchini',i:[['fish',200],['zucchini',200],['butter',15],['lemon',20]]},
+ {id:'d12',t:'d',n:'Cheesy beef & cabbage skillet',i:[['mince',150],['cabbage',250],['cheese',40],['butter',10]]},
+ {id:'d13',t:'d',n:'Beef with zucchini & rice',i:[['mince',100],['zucchini',250],['rice',70],['olive',8]]},
+ {id:'d14',t:'d',n:'Beef, potato & eggplant bake',i:[['mince',100],['potato',200],['eggplant',200],['olive',8]]}
 ];
+/* ===== Diets: which staples are off the menu, how needs shift, and how to spot them in online recipes ===== */
+const DIETS={
+ none:{n:'Balanced (no restriction)',ex:[],mul:{},lab:null,note:''},
+ vegetarian:{n:'Vegetarian',ex:['chicken','breast','mince','fish','tuna'],mul:{lentils:1.5,chickpeas:1.5,foul:1.5,eggs:1.25},lab:/^(Chicken|Minced|Beef|Oily|White fish|Tuna|Other meat)/,note:'No meat, chicken or fish. Eggs and dairy stay. Legumes go up by half to cover protein.'},
+ vegan:{n:'Vegan',ex:['chicken','breast','mince','fish','tuna','eggs','milk','laban','labneh','cheese','butter'],mul:{lentils:1.75,chickpeas:1.75,foul:1.75,oats:1.5},lab:/^(Chicken|Minced|Beef|Oily|White fish|Tuna|Other meat|Egg|Milk|Yogurt|White cheese|Cheese|Butter|Cream)/,note:'Nothing from animals. Legumes go up a lot for protein. Vitamin B12 does not come from plants, so a supplement is normally needed.'},
+ pescatarian:{n:'Pescatarian',ex:['chicken','breast','mince'],mul:{fish:1.5,tuna:1.5},lab:/^(Chicken|Minced|Beef|Other meat)/,note:'Fish, eggs and dairy, but no meat or chicken.'},
+ dairyfree:{n:'Dairy-free',ex:['milk','laban','labneh','cheese','butter'],mul:{},lab:/^(Milk|Yogurt|White cheese|Cheese|Butter|Cream)/,note:'No milk, yogurt, labneh, cheese or butter. Calcium has to come from elsewhere.'},
+ glutenfree:{n:'Gluten-free',ex:['pasta','flour','bulgur','oats','pita'],mul:{rice:1.5,potato:1.25},lab:/^(Pasta|Flour|Bulgur|Oats)/,note:'No wheat, pasta, bulgur, bread or oats. Check labels on packaged items, since hidden gluten is common.'},
+ lowcarb:{n:'Low-carb',ex:['rice','pasta','flour','bulgur','oats','sugar','potato','pita','banana'],mul:{eggs:1.5,cheese:1.5,mince:1.25,breast:1.25,olive:1.5},lab:/^(Rice|Pasta|Flour|Sugar|Potato|Sweet potato|Bulgur|Oats|Dried fruit|Sweet treat|Peas)/,note:'No grains, bread, sugar or potatoes. Protein, vegetables and olive oil carry the meals.'},
+ keto:{n:'Keto',ex:['rice','pasta','flour','bulgur','oats','sugar','potato','pita','banana','lentils','chickpeas','foul','carrot','apple','milk'],mul:{eggs:2,cheese:2,butter:2,mince:1.5,breast:1.25,olive:2,labneh:1.5},lab:/^(Rice|Pasta|Flour|Sugar|Potato|Sweet potato|Bulgur|Oats|Dried fruit|Sweet treat|Peas|Banana|Apple|Beans|Lentils|Chickpeas|Carrot|Milk)/,note:'Very few carbs, more fat. Meals lean on eggs, cheese, butter, olive oil, meat and non-starchy vegetables. Not suitable for everyone, so check with a doctor if you take medication.'},
+ tayyibat:{n:'Nizam al-Tayyibat (Dr. Diaa El-Awady)',ex:['chicken','breast','eggs','milk','laban','labneh','fish','tuna','tomato','tomatopaste','onion','garlic','cucumber','cabbage','lentils','chickpeas','foul','pasta','flour','pita','oats'],mul:{rice:1.5,potato:1.5,mince:1.5},lab:/^(Chicken|Egg|Milk|Yogurt|Oily|White fish|Tuna|Other meat|Leafy|Tomato|Onion|Spring onion|Garlic|Lentils|Chickpeas|Beans|Pasta|Flour|Cabbage|Cucumber|Oats)/,
+  note:'Built from the published allowed and forbidden lists of this controversial diet. It excludes chicken, eggs, milk, yogurt, most fish, tomatoes, onions, raw greens and all legumes, and the sources disagree on some items, so doubtful ones are left out. Egypt\'s doctors\' syndicate says it has no scientific or clinical backing, and doctors have reported harm, especially when people stop their medication. It is not a medical plan. Never stop prescribed treatment, and talk to a doctor first, especially if you have diabetes, anemia, a thyroid or kidney condition, or are pregnant.'}
+};
+const dietOf=()=>DIETS[(typeof S!=='undefined'&&S&&S.diet)||'none']||DIETS.none;
+const dietOk=id=>!dietOf().ex.includes(id);
+const recipeOk=r=>r.i.every(([id])=>dietOk(id));
+function dietBlocksIng(ing){const e=ing.ent;if(!e)return false;const d=dietOf();if(e[6]&&d.ex.includes(e[6]))return true;return !!(d.lab&&d.lab.test(e[1]))}
 
 
 /* ===================== STORAGE ===================== */
 const LS='gb.v1';
-const defaultState=()=>({family:4,budget:150,fx:FX_DEFAULT,currency:'USD',
+const defaultState=()=>({diet:'none',family:4,budget:150,fx:FX_DEFAULT,currency:'USD',
   needs:{},removed:{},overrides:{},stores:{makhazen:true,carrefour:true},customStores:[],
   manual:[],customStaples:[],extras:[],checked:{},meal:defMeal(),customRecipes:[]});
 let S;
@@ -141,7 +181,7 @@ function activeStores(){return storeList().filter(s=>S.stores[s.id]!==false)}
 
 /* ===================== STAPLES ENGINE ===================== */
 function allStaples(){
-  const base=STAPLES.filter(s=>(!S.removed[s.id]||MN()[s.id]>0)&&(!s.extra||S.needs[s.id]>0||MN()[s.id]>0)).map(s=>Object.assign({},s,{need:S.needs[s.id]??s.need}));
+  const base=STAPLES.filter(s=>dietOk(s.id)&&(!S.removed[s.id]||MN()[s.id]>0)&&(!s.extra||S.needs[s.id]>0||MN()[s.id]>0)).map(s=>Object.assign({},s,{need:S.needs[s.id]??(s.need*(dietOf().mul[s.id]||1))}));
   const custom=S.customStaples.map(c=>({id:c.id,g:'Custom',n:c.name,u:c.u,need:S.needs[c.id]??c.need,custom:true,words:c.words.toLowerCase().split(/\s+/).filter(Boolean)}));
   return base.concat(custom);
 }
@@ -226,6 +266,22 @@ function render(fresh){
 document.getElementById('curSel').onchange=e=>{S.currency=e.target.value;save();render()};
 const $app=()=>document.getElementById('app');
 
+function dietBox(){
+  const d=dietOf();
+  return `<label>Diet<select data-diet="1" style="max-width:260px">${Object.entries(DIETS).map(([k,v])=>`<option value="${k}" ${(S.diet||'none')===k?'selected':''}>${esc(v.n)}</option>`).join('')}</select></label>`;
+}
+function dietNote(){const d=dietOf();return d.note?`<div class="note" style="margin-top:12px${S.diet==='tayyibat'?';background:var(--warn-bg)':''}"><b>${esc(d.n)}:</b> ${esc(d.note)}</div>`:''}
+function setDiet(v){
+  const had=S.meal.week.some(day=>SLOTS.some(([sl])=>day[sl]));
+  S.diet=DIETS[v]?v:'none';
+  S.meal.week.forEach(day=>SLOTS.forEach(([sl])=>{const c=day[sl];if(c&&RBY[c.r]&&!recipeOk(RBY[c.r]))day[sl]=null}));
+  S.overrides={};
+  save();
+  let msg='Diet: '+dietOf().n;
+  if(had){const r=autoFill();if(r.ok){window._mealWarn=r.warn;save();msg+=' · week rebuilt for '+target().t+' kcal'}else{msg+=' · '+r.msg}}
+  render();toast(msg);
+}
+function bindDiet(){document.querySelectorAll('[data-diet]').forEach(sl=>sl.onchange=()=>setDiet(sl.value))}
 function vPlan(){
   const C=compute();
   const bestStore=C.stores.filter(s=>C.totals[s.id].n===C.total).sort((a,b)=>C.totals[a.id].sum-C.totals[b.id].sum)[0];
@@ -237,8 +293,8 @@ function vPlan(){
     <label>Family size<input type="number" id="fam" min="1" max="12" value="${S.family}"></label>
     <label>Monthly budget (USD)<input type="number" id="bud" min="0" value="${S.budget}"></label>
     <label>LBP per USD<input type="number" id="fx" min="1000" step="500" value="${S.fx}"></label>
-    
-  </div></div>`;
+    ${dietBox()}
+  </div>${dietNote()}</div>`;
   h+=`<div class="grid g4" style="margin-bottom:14px">
    <div class="card kpi"><div class="l">Monthly total</div><div class="v">${money(C.mix)}</div><div class="n">${C.mixN} of ${C.total} items priced</div>
      <div class="bargraph"><div class="${C.mix>S.budget?'over':''}" style="width:${pct}%"></div></div>
@@ -252,7 +308,7 @@ function vPlan(){
     h+=`<tr><td colspan="${C.stores.length+4}" style="background:var(--chip);font-weight:700">${g}</td></tr>`;
     rs.forEach(r=>{
       h+=`<tr><td><b>${esc(r.st.n)}</b></td>
-      <td class="num"><input type="number" step="any" min="0" data-need="${r.st.id}" value="${+(r.st.need*S.family/4).toFixed(2)}" style="width:70px"> <span class="mute small">${r.st.u} / ${S.family===1?'1 person':S.family+' people'}</span><div class="mute small">${r.meal>0?'+ meal plan '+qtyTxt(r.st,r.meal)+' → ':''}total ${qtyTxt(r.st,r.need)}</div></td>`;
+      <td class="num"><b style="font-size:15px">${qtyTxt(r.st,r.need)}</b> <span class="mute small">total</span><div class="mute small" style="margin-top:3px">base <input type="number" step="any" min="0" data-need="${r.st.id}" value="${+(r.st.need*S.family/4).toFixed(2)}" style="width:64px"> ${r.st.u}${r.meal>0?' + meal plan '+qtyTxt(r.st,r.meal):''}</div></td>`;
       C.stores.forEach(s=>{
         const p=r.per[s.id],isBest=r.best&&r.best.store===s.id&&r.best.p===p&&p;
         if(!p){h+=`<td class="mute">no match</td>`;return}
@@ -275,6 +331,7 @@ function vPlan(){
      <button class="btn" id="cadd">Add</button></div><div class="mute small" style="margin-top:6px">All search words must appear in the product title. Prices come from any selected store that carries it, plus your manual prices.</div></div></div>`;
   $app().innerHTML=h;
   fam.onchange=e=>{S.family=Math.max(1,+e.target.value||4);save();render()};
+  bindDiet();
   bud.onchange=e=>{S.budget=+e.target.value||0;save();render()};
   fx.onchange=e=>{S.fx=+e.target.value||FX_DEFAULT;save();render()};
   document.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{S.stores[c.dataset.s]=c.checked;save();render()});
@@ -408,7 +465,7 @@ function MN(){return _mn||(_mn=calcMN())}
 
 function autoFill(){
   const m=S.meal,T=target().t,warn=[];
-  const stats=RECIPES.map(r=>({r,s:recNut(r),c:recCost(r)})).filter(x=>x.c!=null);
+  const stats=RECIPES.filter(recipeOk).map(r=>({r,s:recNut(r),c:recCost(r)})).filter(x=>x.c!=null);
   const pools={};
   ['b','l','d','s'].forEach(t=>{
     const L=stats.filter(x=>x.r.t===t);
@@ -417,7 +474,7 @@ function autoFill(){
     pools[t]=[...L].sort((a,b)=>a.sc-b.sc).slice(0,m.variety).map(x=>x.r);
   });
   const missing=['b','l','d','s'].filter(t=>!pools[t].length);
-  if(missing.length){return{ok:false,msg:'No priced recipes for: '+missing.map(t=>TYPE_NAME[t]).join(', ')+'. Check your store selection.'}}
+  if(missing.length){return{ok:false,msg:'No '+dietOf().n+' recipes with Makhazen prices for: '+missing.map(t=>TYPE_NAME[t]).join(', ')+'. Check your store selection.'}}
   const kc=r=>r?recNut(r).k:0;
   m.week=DAYS.map((_,d)=>{
     const pk=(t,o)=>{const p=pools[t];return p[(d+o)%p.length]};
@@ -546,7 +603,7 @@ function vMeals(){
   const dayTot=m.week.map(d=>SLOTS.reduce((a,[s])=>{const v=cellK(d[s]);return[a[0]+v[0],a[1]+v[1]]},[0,0]));
   const planned=dayTot.filter(t=>t[0]>0);
   const avgK=planned.length?planned.reduce((a,t)=>a+t[0],0)/planned.length:0;
-  const optsFor=(s,sel)=>RECIPES.filter(r=>r.t===SLOT_TYPE[s]).map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(r.n)} · ${Math.round(recNut(r).k)}</option>`).join('');
+  const optsFor=(s,sel)=>RECIPES.filter(r=>r.t===SLOT_TYPE[s]&&(recipeOk(r)||r.id===sel)).map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(r.n)} · ${Math.round(recNut(r).k)}</option>`).join('');
   const heavy=p.deficit>1000||T.loss>p.w*0.01;
   let h=`<h2>Meal plan</h2><p class="sub">Build one week; it repeats for the number of days you set. The plan is one person's plate at your calorie target, and quantities are multiplied by the number of people set below, so change it to 1 and every need shrinks to one person. Everything you add flows into your Monthly plan and Shopping list automatically. No need for a different recipe every day.</p>`;
   if(!p.set)h+=`<div class="note">These are placeholder numbers (26 years, 175 cm, 85 kg). Enter your real height and weight so the calorie target is right.</div>`;
@@ -558,9 +615,10 @@ function vMeals(){
     <label>Activity<select data-pf="act">${[[1.2,'Sedentary'],[1.375,'Light (on your feet some)'],[1.55,'Moderate'],[1.725,'Very active']].map(a=>`<option value="${a[0]}" ${p.act===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
     <label>Daily deficit (kcal)<input type="number" data-pf="deficit" min="100" max="1200" step="50" value="${p.deficit}"></label>
     <label>People eating this plan<input type="number" data-fam="1" min="1" max="12" value="${S.family}"></label>
+    ${dietBox()}
     <label>Days to cover<input type="number" data-mf="days" min="1" max="60" value="${m.days}"></label>
     <label>Variety<select data-mf="variety">${[[2,'2 recipes per meal (simplest)'],[3,'3 recipes per meal'],[4,'4 recipes per meal']].map(a=>`<option value="${a[0]}" ${m.variety===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
-  </div></div>`;
+  </div>${dietNote()}</div>`;
   h+=`<div class="grid g4" style="margin-bottom:14px">
    <div class="card kpi"><div class="l">Maintenance</div><div class="v">${Math.round(T.tdee).toLocaleString()}</div><div class="n">kcal/day (BMR ${Math.round(T.bmr).toLocaleString()})</div></div>
    <div class="card kpi"><div class="l">Daily target</div><div class="v">${T.t.toLocaleString()}</div><div class="n">${T.raised?'<b style="color:var(--warn)">raised to the safety floor of '+T.floor+'</b>':'kcal/day, strict deficit'}</div></div>
@@ -597,7 +655,7 @@ function vMeals(){
   const fr=window._rf||(window._rf={t:'',q:'',cov:false});
   document.getElementById('rft').value=fr.t;document.getElementById('rfq').value=fr.q;document.getElementById('rfc').checked=fr.cov;
   const drawLib=()=>{
-    let list=RECIPES.map(r=>({r,n:recNut(r),c:recCost(r)}));
+    let list=RECIPES.filter(recipeOk).map(r=>({r,n:recNut(r),c:recCost(r)}));
     if(fr.t)list=list.filter(x=>x.r.t===fr.t);
     const q=fr.q.toLowerCase().trim();
     if(q)list=list.filter(x=>x.r.n.toLowerCase().includes(q)||x.r.i.some(([id])=>STBY[id].n.toLowerCase().includes(q)));
@@ -628,6 +686,7 @@ function vMeals(){
   document.getElementById('rfc').onchange=e=>{fr.cov=e.target.checked;drawLib()};
 
   document.querySelectorAll('[data-pf]').forEach(i=>i.onchange=()=>{const k=i.dataset.pf;m.p[k]=k==='sex'?i.value:(+i.value||m.p[k]);m.p.set=true;save();render()});
+  bindDiet();
   document.querySelectorAll('[data-fam]').forEach(i=>i.onchange=()=>{S.family=Math.max(1,Math.min(12,Math.round(+i.value)||S.family));save();render()});
   document.querySelectorAll('[data-mf]').forEach(i=>i.onchange=()=>{const k=i.dataset.mf;m[k]=Math.max(1,+i.value||m[k]);save();render()});
   document.querySelectorAll('[data-cell]').forEach(sl=>sl.onchange=()=>{const [d,s]=sl.dataset.cell.split('|'),old=m.week[d][s];m.week[d][s]=sl.value?{r:sl.value,x:old?old.x:1}:null;save();render()});
@@ -857,7 +916,7 @@ function olDraw(){
   if(o.err){res.innerHTML='<div class="note">'+esc(o.err)+'</div>';return}
   if(!o.list.length){res.innerHTML='';return}
   if(o.open&&o.cache[o.open]){olDetail(res,o.cache[o.open],T);return}
-  const rows=o.list.map(id=>{const m=o.cache[id],P=parseMeal(m),mt=olMatch(P),st=olStats(P,{},o.serv[id]||4);return{m,P,mt,st}}).sort((a,b)=>b.mt.pct-a.mt.pct||a.st.k-b.st.k);
+  const all=o.list.map(id=>{const m=o.cache[id],P=parseMeal(m),mt=olMatch(P),st=olStats(P,{},o.serv[id]||4);return{m,P,mt,st}}),rows=all.filter(x=>!x.P.some(dietBlocksIng)),hid=all.length-rows.length;rows.sort((a,b)=>b.mt.pct-a.mt.pct||a.st.k-b.st.k);
   res.innerHTML=`<div class="recipes">${rows.map(({m,mt,st})=>`<div class="card rc">${m.strMealThumb?`<img src="${esc(m.strMealThumb)}/small" alt="" style="width:100%;height:120px;object-fit:cover;border-radius:10px;margin-bottom:8px" loading="lazy">`:''}
     <h4>${esc(m.strMeal)}</h4><div class="mute small">${esc(m.strCategory||'')}${m.strArea?' · '+esc(m.strArea):''}</div>
     <div class="meta"><span class="chip ${mt.pct>=.7?'best':mt.pct>=.4?'':'warn'}">${mt.hit}/${mt.tot} in your list</span><span class="chip">~${Math.round(st.kp)} kcal/plate (4)</span></div>
