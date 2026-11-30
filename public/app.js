@@ -252,7 +252,7 @@ function vPlan(){
     h+=`<tr><td colspan="${C.stores.length+4}" style="background:var(--chip);font-weight:700">${g}</td></tr>`;
     rs.forEach(r=>{
       h+=`<tr><td><b>${esc(r.st.n)}</b></td>
-      <td class="num"><input type="number" step="any" min="0" data-need="${r.st.id}" value="${r.st.need}" style="width:70px"> <span class="mute small">${r.st.u} / 4 ppl</span><div class="mute small">${r.meal>0?'+ meal plan '+qtyTxt(r.st,r.meal)+' → ':''}total ${qtyTxt(r.st,r.need)}</div></td>`;
+      <td class="num"><input type="number" step="any" min="0" data-need="${r.st.id}" value="${+(r.st.need*S.family/4).toFixed(2)}" style="width:70px"> <span class="mute small">${r.st.u} / ${S.family===1?'1 person':S.family+' people'}</span><div class="mute small">${r.meal>0?'+ meal plan '+qtyTxt(r.st,r.meal)+' → ':''}total ${qtyTxt(r.st,r.need)}</div></td>`;
       C.stores.forEach(s=>{
         const p=r.per[s.id],isBest=r.best&&r.best.store===s.id&&r.best.p===p&&p;
         if(!p){h+=`<td class="mute">no match</td>`;return}
@@ -271,19 +271,19 @@ function vPlan(){
      <label>Name<input id="cn" placeholder="e.g. Tahini"></label>
      <label>Search words<input id="cw" placeholder="tahini"></label>
      <label>Unit<select id="cu"><option value="kg">kg</option><option value="L">L</option><option value="pcs">pcs</option></select></label>
-     <label>Need (per 4)<input id="cq" type="number" step="any" value="1"></label>
+     <label>Need (for ${S.family===1?'1 person':S.family+' people'})<input id="cq" type="number" step="any" value="${+(S.family/4).toFixed(2)}"></label>
      <button class="btn" id="cadd">Add</button></div><div class="mute small" style="margin-top:6px">All search words must appear in the product title. Prices come from any selected store that carries it, plus your manual prices.</div></div></div>`;
   $app().innerHTML=h;
   fam.onchange=e=>{S.family=Math.max(1,+e.target.value||4);save();render()};
   bud.onchange=e=>{S.budget=+e.target.value||0;save();render()};
   fx.onchange=e=>{S.fx=+e.target.value||FX_DEFAULT;save();render()};
   document.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{S.stores[c.dataset.s]=c.checked;save();render()});
-  document.querySelectorAll('[data-need]').forEach(i=>i.onchange=()=>{S.needs[i.dataset.need]=+i.value||0;save();render()});
+  document.querySelectorAll('[data-need]').forEach(i=>i.onchange=()=>{S.needs[i.dataset.need]=(+i.value||0)*4/S.family;save();render()});
   document.querySelectorAll('[data-ov]').forEach(sl=>sl.onchange=()=>{S.overrides[sl.dataset.ov]=sl.value;save();render()});
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=b.dataset.rm;const cs=S.customStaples.findIndex(c=>c.id===id);if(cs>=0)S.customStaples.splice(cs,1);else S.removed[id]=true;save();render()});
   attachAC(document.getElementById('cw'),(it)=>{const w=it.title.toLowerCase().replace(/[\d.,]+\s*(kg|gr|g|ml|ltr|l|pcs)?\b/g,' ').replace(/\s+/g,' ').trim();document.getElementById('cw').value=w;if(!document.getElementById('cn').value)document.getElementById('cn').value=it.title.replace(/[\d.,]+\s*(kg|gr|g|ml|ltr|l|pcs)\b/ig,'').trim()});
   const rs=document.getElementById('restore');if(rs)rs.onchange=()=>{if(rs.value){delete S.removed[rs.value];save();render()}};
-  cadd.onclick=()=>{const n=cn.value.trim(),w=cw.value.trim();if(!n||!w)return;S.customStaples.push({id:'c'+Date.now(),name:n,words:w,u:cu.value,need:+cq.value||1});save();render();document.getElementById('cn').focus()};
+  cadd.onclick=()=>{const n=cn.value.trim(),w=cw.value.trim();if(!n||!w)return;S.customStaples.push({id:'c'+Date.now(),name:n,words:w,u:cu.value,need:(+cq.value||S.family/4)*4/S.family});save();render();document.getElementById('cn').focus()};
 }
 
 function vCompare(){
@@ -363,7 +363,7 @@ function vStores(){
   h+=`</div>`;
   h+=`<div class="card" style="margin-top:14px"><b>Backup and sync</b><div class="mute small" style="margin:4px 0 8px">Your settings and manual prices live in this browser only. Export them to move to another device or to share with family: copy the text, paste it on the other device, press Import.</div>
    <textarea id="bk" spellcheck="false"></textarea><div class="row" style="margin-top:8px"><button class="btn ghost" id="bexp">Export</button><button class="btn" id="bimp">Import</button><button class="btn ghost" id="bres">Reset everything</button></div></div>`;
-  h+=`<div class="card" style="margin-top:14px"><b>How it works</b><div class="mute small" style="margin-top:4px">Each staple has matching rules for product names and a unit (kg, L or pieces). For every store the app finds matching products with a readable size, rounds up to whole packs for your monthly need, and picks the lowest total cost (or your choice from the dropdown). Prices are a snapshot, so check the date. Online prices can differ from in-store shelf prices. Quantities are starting estimates for ${4} people; edit any of them.</div></div>`;
+  h+=`<div class="card" style="margin-top:14px"><b>How it works</b><div class="mute small" style="margin-top:4px">Each staple has matching rules for product names and a unit (kg, L or pieces). For every store the app finds matching products with a readable size, rounds up to whole packs for your monthly need, and picks the lowest total cost (or your choice from the dropdown). Prices are a snapshot, so check the date. Online prices can differ from in-store shelf prices. Quantities are starting estimates scaled to your family size; edit any of them.</div></div>`;
   $app().innerHTML=h;
   bexp.onclick=()=>{bk.value=JSON.stringify(S);bk.select()};
   bimp.onclick=()=>{try{const o=JSON.parse(bk.value);S=Object.assign(defaultState(),o);for(const k in _candCache)delete _candCache[k];save();render();alert('Imported.')}catch(e){alert('That text is not valid backup data.')}};
